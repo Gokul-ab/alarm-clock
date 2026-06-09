@@ -37,6 +37,10 @@ class TestParseTime:
         with pytest.raises(ValueError):
             parse_time("07:60")
 
+    def test_13am_raises(self):
+        with pytest.raises(ValueError, match="Invalid time"):
+            parse_time("13:30am")
+
 
 class TestParseInterval:
     def test_once(self):

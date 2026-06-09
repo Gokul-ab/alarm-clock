@@ -21,12 +21,12 @@ def parse_time(s: str) -> str:
     m = re.match(r"^(\d{1,2}):(\d{2})(am|pm)$", s)
     if m:
         h, mn, period = int(m.group(1)), int(m.group(2)), m.group(3)
+        if not (1 <= h <= 12 and 0 <= mn <= 59):
+            raise ValueError(f"Invalid time: {s!r}")
         if period == "am":
             h = 0 if h == 12 else h
         else:
             h = h if h == 12 else h + 12
-        if not (0 <= h <= 23 and 0 <= mn <= 59):
-            raise ValueError(f"Invalid time: {s!r}")
         return f"{h:02d}:{mn:02d}"
     m = re.match(r"^(\d{1,2}):(\d{2})$", s)
     if m:
