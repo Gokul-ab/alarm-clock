@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "alarm-clock"
+version = "0.1.0"
+requires-python = ">=3.10"
+dependencies = ["playsound==1.3.0"]
+
+[project.scripts]
+alarm = "alarm.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["alarm*"]
