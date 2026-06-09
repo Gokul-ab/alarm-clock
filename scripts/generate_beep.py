@@ -20,4 +20,4 @@ def generate(path: Path, duration: float = 0.5, freq: int = 880,
     print(f"Generated {path}")
 
 if __name__ == "__main__":
-    generate(Path(__file__).parent.parent / "assets" / "beep.wav")
+    generate(Path(__file__).parent.parent / "alarm" / "assets" / "beep.wav")

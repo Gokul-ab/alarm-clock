@@ -14,3 +14,6 @@ alarm = "alarm.cli:main"
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["alarm*"]
+
+[tool.setuptools.package-data]
+alarm = ["assets/*.wav"]
