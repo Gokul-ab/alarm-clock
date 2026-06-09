@@ -189,3 +189,35 @@ class TestComputeNextFire:
         a = make_alarm(repeat="every 30m")
         result = a.compute_next_fire(now)
         assert result == datetime(2026, 6, 11, 0, 20, 0)
+
+
+class TestStateStore:
+    def test_load_empty_when_no_file(self, tmp_path):
+        from alarm.models import StateStore
+        store = StateStore(tmp_path / "alarms.json")
+        assert store.load() == []
+
+    def test_save_and_load_round_trip(self, tmp_path):
+        from alarm.models import StateStore
+        store = StateStore(tmp_path / "alarms.json")
+        a = make_alarm()
+        store.save([a])
+        loaded = store.load()
+        assert len(loaded) == 1
+        assert loaded[0] == a
+
+    def test_save_multiple(self, tmp_path):
+        from alarm.models import StateStore
+        store = StateStore(tmp_path / "alarms.json")
+        alarms = [make_alarm(id="aaa111"), make_alarm(id="bbb222", label="Second")]
+        store.save(alarms)
+        loaded = store.load()
+        assert len(loaded) == 2
+        assert {a.id for a in loaded} == {"aaa111", "bbb222"}
+
+    def test_save_empty_clears_file(self, tmp_path):
+        from alarm.models import StateStore
+        store = StateStore(tmp_path / "alarms.json")
+        store.save([make_alarm()])
+        store.save([])
+        assert store.load() == []
