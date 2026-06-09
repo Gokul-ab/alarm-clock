@@ -100,3 +100,92 @@ class TestSerialization:
     def test_disabled_alarm_round_trip(self):
         a = make_alarm(enabled=False, snooze_enabled=False)
         assert Alarm.from_dict(a.to_dict()) == a
+
+
+class TestComputeNextFire:
+    # 2026-06-10 is a Wednesday (weekday=2)
+    # 2026-06-12 is a Friday (weekday=4)
+    # 2026-06-08 is a Monday (weekday=0)
+
+    def test_once_alarm_before_time_fires_today(self):
+        now = datetime(2026, 6, 10, 6, 0)   # Wed 06:00
+        a = make_alarm(time="07:30", repeat="once")
+        assert a.compute_next_fire(now) == datetime(2026, 6, 10, 7, 30)
+
+    def test_once_alarm_after_time_fires_tomorrow(self):
+        now = datetime(2026, 6, 10, 8, 0)   # Wed 08:00, past 07:30
+        a = make_alarm(time="07:30", repeat="once")
+        assert a.compute_next_fire(now) == datetime(2026, 6, 11, 7, 30)
+
+    def test_daily_before_time(self):
+        now = datetime(2026, 6, 10, 6, 0)
+        a = make_alarm(time="07:30", repeat="daily")
+        assert a.compute_next_fire(now) == datetime(2026, 6, 10, 7, 30)
+
+    def test_daily_after_time(self):
+        now = datetime(2026, 6, 10, 8, 0)
+        a = make_alarm(time="07:30", repeat="daily")
+        assert a.compute_next_fire(now) == datetime(2026, 6, 11, 7, 30)
+
+    def test_weekdays_same_day_before_time(self):
+        now = datetime(2026, 6, 10, 6, 0)   # Wed 06:00
+        a = make_alarm(time="07:30", repeat="weekdays")
+        assert a.compute_next_fire(now) == datetime(2026, 6, 10, 7, 30)
+
+    def test_weekdays_same_day_after_time_advances_to_next_weekday(self):
+        now = datetime(2026, 6, 10, 8, 0)   # Wed 08:00
+        a = make_alarm(time="07:30", repeat="weekdays")
+        result = a.compute_next_fire(now)
+        assert result == datetime(2026, 6, 11, 7, 30)   # Thursday
+        assert result.weekday() == 3
+
+    def test_weekdays_from_friday_evening_jumps_to_monday(self):
+        now = datetime(2026, 6, 12, 20, 0)  # Friday 20:00
+        a = make_alarm(time="07:30", repeat="weekdays")
+        result = a.compute_next_fire(now)
+        assert result.weekday() == 0   # Monday
+        assert result == datetime(2026, 6, 15, 7, 30)
+
+    def test_weekends_from_friday_goes_to_saturday(self):
+        now = datetime(2026, 6, 12, 8, 0)   # Friday 08:00
+        a = make_alarm(time="09:00", repeat="weekends")
+        result = a.compute_next_fire(now)
+        assert result.weekday() == 5   # Saturday
+        assert result == datetime(2026, 6, 13, 9, 0)
+
+    def test_weekends_from_sunday_evening_goes_to_next_saturday(self):
+        now = datetime(2026, 6, 14, 20, 0)  # Sunday 20:00 (weekday=6)
+        a = make_alarm(time="09:00", repeat="weekends")
+        result = a.compute_next_fire(now)
+        assert result.weekday() == 5   # Saturday
+        assert result == datetime(2026, 6, 20, 9, 0)
+
+    def test_specific_single_day(self):
+        now = datetime(2026, 6, 8, 8, 0)    # Monday 08:00
+        a = make_alarm(time="07:30", repeat="wed")
+        result = a.compute_next_fire(now)
+        assert result.weekday() == 2   # Wednesday
+        assert result == datetime(2026, 6, 10, 7, 30)
+
+    def test_specific_multiple_days(self):
+        now = datetime(2026, 6, 10, 8, 0)   # Wednesday 08:00
+        a = make_alarm(time="07:30", repeat="mon,wed,fri")
+        result = a.compute_next_fire(now)
+        assert result.weekday() == 4   # Friday
+        assert result == datetime(2026, 6, 12, 7, 30)
+
+    def test_every_30m(self):
+        now = datetime(2026, 6, 10, 8, 0, 0)
+        a = make_alarm(repeat="every 30m")
+        assert a.compute_next_fire(now) == datetime(2026, 6, 10, 8, 30, 0)
+
+    def test_every_2h(self):
+        now = datetime(2026, 6, 10, 8, 0, 0)
+        a = make_alarm(repeat="every 2h")
+        assert a.compute_next_fire(now) == datetime(2026, 6, 10, 10, 0, 0)
+
+    def test_every_crosses_midnight(self):
+        now = datetime(2026, 6, 10, 23, 50, 0)
+        a = make_alarm(repeat="every 30m")
+        result = a.compute_next_fire(now)
+        assert result == datetime(2026, 6, 11, 0, 20, 0)
